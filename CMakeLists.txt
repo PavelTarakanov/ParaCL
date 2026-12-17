@@ -32,7 +32,6 @@ add_executable(paracl_app
     src/main.cpp
     src/lexer.cpp
     src/parser.cpp
-    src/leaf_nodes.cpp
     src/codegen_context.cpp
     src/code_generator.cpp
 )
@@ -66,7 +65,6 @@ FetchContent_MakeAvailable(googletest)
 add_executable(paracl_tests
     src/lexer.cpp
     src/parser.cpp
-    src/leaf_nodes.cpp
     src/codegen_context.cpp
     tests/test_lexer.cpp
     tests/test_parser.cpp

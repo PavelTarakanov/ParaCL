@@ -28,6 +28,18 @@ public:
         return last_res;
     }
 
+	llvm::Value* generate_ir(CodegenContext& ctx) const override{
+		llvm::Value* last_result = nullptr;
+
+		for (const auto &stmt : stmts_){
+			if (stmt){
+				last_result = stmt->generate_ir(ctx);
+			}
+		}
+
+		return last_result;
+	}
+
     int dump_dot(std::ostream& out, int& next_id) const override {
         int id = next_id++;
         out << "    node" << id << " [label=\"Block\", shape=box, color=lightgrey, style=filled];\n";

@@ -23,6 +23,7 @@ public:
 
     void add_variable(std::size_t id, llvm::AllocaInst* address);
     llvm::AllocaInst* get_variable(std::size_t id) const;
+	llvm::AllocaInst* get_or_create_variable(std::size_t id);
 
 private:
     llvm::LLVMContext context_;

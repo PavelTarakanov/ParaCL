@@ -4,6 +4,9 @@
 #include <llvm/IR/Instructions.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Metadata.h>
+#include <llvm/IR/Type.h>
+#include <llvm/IR/Function.h>
+#include <llvm/IR/BasicBlock.h>
 #include <stdexcept>
 #include <string>
 
@@ -60,4 +63,40 @@ llvm::AllocaInst* CodegenContext::get_variable(std::size_t id) const {
 	return it->second;
 }
 
+llvm::AllocaInst* CodegenContext::get_or_create_variable(std::size_t id){
+	auto it = variables_.find(id);
+
+	if (it == variables_.end())
+		return it->second;
+
+	llvm::BasicBlock* current_block = builder_.GetInsertBlock();
+
+	if (current_block == nullptr){
+		throw std::runtime_error(
+			"Cannot create variable: insertion block is not set"
+		);
+	}
+
+	llvm::Function* function = current_block->getParent();
+
+	if (function == nullptr || function->empty()) {
+        throw std::runtime_error(
+            "Cannot create variable: current function is invalid"
+        );
+    }
+
+    llvm::BasicBlock& entry = function->getEntryBlock();
+
+    llvm::IRBuilder<> entry_builder(&entry, entry.begin());
+
+    llvm::AllocaInst* address = entry_builder.CreateAlloca(
+        llvm::Type::getInt32Ty(context_),
+        nullptr,
+        "var" + std::to_string(id)
+    );
+
+    add_variable(id, address);
+
+    return address;
+}
 }

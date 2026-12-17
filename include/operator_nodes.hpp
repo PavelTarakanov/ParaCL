@@ -2,6 +2,8 @@
 #define PARACL_OPERATOR_NODES_HPP
 
 #include "node.hpp"
+#include "codegen_context.hpp"
+#include <llvm/IR/Instructions.h>
 #include <iostream>
 #include <utility>
 
@@ -94,6 +96,15 @@ public:
         ctx.set_variable(var_id_, val);
         return val;
     }
+
+	llvm::Value* generate_ir(CodegenContext& ctx) const override {
+		llvm::Value* value = expr_->generate_ir(ctx);
+
+		llvm::AllocaInst* address =
+			ctx.get_or_create_variable(var_id_);
+
+		return ctx.get_builder().CreateStore(value, address);
+	}
 
     int dump_dot(std::ostream& out, int& next_id) const override {
         int id = next_id++;

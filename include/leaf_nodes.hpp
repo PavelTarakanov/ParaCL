@@ -3,6 +3,10 @@
 
 #include "node.hpp"
 
+#include "codegen_context.hpp"
+#include <llvm/IR/Constants.h>
+#include <llvm/IR/Type.h>
+
 namespace paracl {
 
 class NumberNode final : public Node {
@@ -16,7 +20,17 @@ public:
         return value_;
     }
 
-	llvm::Value* generate_ir(CodegenContext& ctx) const override;
+	llvm::Value* generate_ir(CodegenContext& ctx) const override{
+		llvm::LLVMContext& llvm_context = ctx.get_context();
+
+		llvm::IntegerType* int_type =
+			llvm::Type::getInt32Ty(llvm_context);
+
+		return llvm::ConstantInt::get(
+			int_type,
+			value_,
+			true);
+	}
 
     int dump_dot(std::ostream& out, int& next_id) const override {
         int id = next_id++;
@@ -38,7 +52,17 @@ public:
         return ctx.get_variable(var_id_);
     }
 
-	llvm::Value* generate_ir(CodegenContext& ctx) const override;
+	llvm::Value* generate_ir(CodegenContext& ctx) const override{
+		llvm::AllocaInst* address = ctx.get_variable(var_id_);
+
+		llvm::Type* int_type = llvm::Type::getInt32Ty(ctx.get_context());
+
+		return ctx.get_builder().CreateLoad(
+			int_type,
+			address,
+			"var"
+		);
+	}
 
     int dump_dot(std::ostream& out, int& next_id) const override {
         int id = next_id++;
