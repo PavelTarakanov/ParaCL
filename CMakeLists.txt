@@ -25,7 +25,6 @@ message(STATUS "Using LLVMConfig.cmake in: ${LLVM_DIR}")
 
 llvm_map_components_to_libnames(LLVM_LIBS
     Core
-    Support
 )
 
 # --- Main Application Executable ---
