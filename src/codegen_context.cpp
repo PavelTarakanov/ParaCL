@@ -18,6 +18,10 @@ llvm::LLVMContext& CodegenContext::get_context() {
 	return context_;
 }
 
+const llvm::Module& CodegenContext::get_module() const {
+    return module_;
+}
+
 llvm::Module& CodegenContext::get_module(){
 	return module_;
 }

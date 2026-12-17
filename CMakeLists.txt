@@ -32,8 +32,9 @@ add_executable(paracl_app
     src/main.cpp
     src/lexer.cpp
     src/parser.cpp
-	src/leaf_nodes.cpp
-	src/codegen_context.cpp
+    src/leaf_nodes.cpp
+    src/codegen_context.cpp
+    src/code_generator.cpp
 )
 
 target_include_directories(paracl_app SYSTEM PRIVATE

@@ -18,6 +18,7 @@ public:
 
     llvm::LLVMContext& get_context();
     llvm::Module& get_module();
+	const llvm::Module& get_module() const;
     llvm::IRBuilder<>& get_builder();
 
     void add_variable(std::size_t id, llvm::AllocaInst* address);
