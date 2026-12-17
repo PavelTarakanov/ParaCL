@@ -7,7 +7,13 @@
 #include <cstddef>
 #include <ostream>
 
+namespace llvm {
+    class Value;
+}
+
 namespace paracl {
+
+class CodegenContext;
 
 struct ExecutionContext {
     std::vector<int> variables;
@@ -31,6 +37,14 @@ class Node {
 public:
     virtual ~Node() = default;
     virtual int eval(ExecutionContext& ctx) const = 0;
+
+	virtual llvm::Value* generate_ir(CodegenContext& ctx) const {
+		(void)ctx;
+
+		throw std::runtime_error(
+			"LLVM IR generation is not implemented for this node"
+    );
+}
 
     // Method to dump AST structure in Graphviz DOT format
     virtual int dump_dot(std::ostream& out, int& next_id) const = 0;

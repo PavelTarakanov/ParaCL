@@ -16,6 +16,8 @@ public:
         return value_;
     }
 
+	llvm::Value* generate_ir(CodegenContext& ctx) const override;
+
     int dump_dot(std::ostream& out, int& next_id) const override {
         int id = next_id++;
         out << "    node" << id << " [label=\"Number: " << value_ << "\", shape=box, color=lightblue, style=filled];\n";
