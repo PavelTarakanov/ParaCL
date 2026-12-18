@@ -3,21 +3,19 @@ cmake_minimum_required(VERSION 3.20)
 
 project(ParaCL C CXX)
 
-# --- C++ Standard ---
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 enable_testing()
 
-# --- Include Directories ---
 include_directories(
     include
     src
     .
 )
 
-# --- LLVM ---
+# LLVM backend
 find_package(LLVM REQUIRED CONFIG)
 
 message(STATUS "Found LLVM ${LLVM_PACKAGE_VERSION}")
@@ -27,7 +25,7 @@ llvm_map_components_to_libnames(LLVM_LIBS
     Core
 )
 
-# --- Main Application Executable ---
+# Application
 add_executable(paracl_app
     src/main.cpp
     src/lexer.cpp
@@ -48,7 +46,7 @@ target_link_libraries(paracl_app PRIVATE
     ${LLVM_LIBS}
 )
 
-# --- Google Test Framework via FetchContent ---
+# Google Test
 include(FetchContent)
 
 FetchContent_Declare(
@@ -58,21 +56,29 @@ FetchContent_Declare(
 )
 
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-
 FetchContent_MakeAvailable(googletest)
 
-# --- Unit Tests Executable ---
+# Unit tests: frontend, AST nodes, and LLVM IR generation
 add_executable(paracl_tests
     src/lexer.cpp
     src/parser.cpp
     src/codegen_context.cpp
     tests/test_lexer.cpp
     tests/test_parser.cpp
+    tests/test_node.cpp
     tests/test_nodes.cpp
+    tests/test_leaf_nodes.cpp
+    tests/test_operator_nodes.cpp
+    tests/test_control_nodes.cpp
+    tests/test_llvm.cpp
 )
 
 target_include_directories(paracl_tests SYSTEM PRIVATE
     ${LLVM_INCLUDE_DIRS}
+)
+
+target_compile_definitions(paracl_tests PRIVATE
+    ${LLVM_DEFINITIONS}
 )
 
 target_link_libraries(paracl_tests PRIVATE
@@ -85,14 +91,25 @@ add_test(
     COMMAND paracl_tests
 )
 
-# --- E2E Integration Tests (Python) ---
-find_package(Python3 REQUIRED)
+# LLVM clang is used by E2E tests to compile generated output.ll.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
-add_test(
-    NAME ParaCLE2ETests
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/full_test.py
+find_program(LLVM_CLANG_EXECUTABLE
+    NAMES clang
+    HINTS "${LLVM_TOOLS_BINARY_DIR}"
+    REQUIRED
 )
 
-set_tests_properties(ParaCLE2ETests PROPERTIES
+add_test(
+    NAME ParaCLLLVME2ETests
+    COMMAND
+        ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/full_test.py
+        --app $<TARGET_FILE:paracl_app>
+        --clang ${LLVM_CLANG_EXECUTABLE}
+)
+
+set_tests_properties(ParaCLLLVME2ETests PROPERTIES
     DEPENDS ParaCLUnitTests
+    TIMEOUT 120
 )

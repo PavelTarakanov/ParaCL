@@ -13,6 +13,7 @@ out
 *.dot
 *.png
 *.pcl
+*.ll
 
 .DS_Store
 .vscode/
