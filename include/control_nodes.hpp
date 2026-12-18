@@ -2,6 +2,12 @@
 #define PARACL_CONTROL_NODES_HPP
 
 #include "node.hpp"
+#include "codegen_context.hpp"
+#include <llvm/IR/BasicBlock.h>
+#include <llvm/IR/Constants.h>
+#include <llvm/IR/IRBuilder.h>
+#include <llvm/IR/Type.h>
+#include <llvm/IR/Value.h>
 #include <vector>
 #include <utility>
 
@@ -74,6 +80,52 @@ public:
         return 0;
     }
 
+	llvm::Value* generate_ir(CodegenContext& ctx) const override{
+		llvm::IRBuilder<>& builder = ctx.get_builder();
+		llvm::Function* function = builder.GetInsertBlock()->getParent();
+
+		llvm::Value* condition = cond_->generate_ir(ctx);
+
+		llvm::Value* condition_bool = builder.CreateICmpNE(
+			condition, llvm::ConstantInt::get(
+			llvm::Type::getInt32Ty(ctx.get_context()), 0),
+        	"if_cond");
+
+		llvm::BasicBlock* then_block = llvm::BasicBlock::Create(
+			ctx.get_context(), "if_then", function);
+
+		llvm::BasicBlock* else_block = llvm::BasicBlock::Create(
+			ctx.get_context(), "if_else", function);
+
+		llvm::BasicBlock* merge_block = llvm::BasicBlock::Create(
+			ctx.get_context(), "if_merge", function);
+
+		//jmp if
+		builder.CreateCondBr(condition_bool, then_block, else_block);
+
+		//generate then branch
+		builder.SetInsertPoint(then_block);
+		then_branch_->generate_ir(ctx);
+
+		if (!builder.GetInsertBlock()->getTerminator())
+			builder.CreateBr(merge_block);
+
+		//generate else branch
+		builder.SetInsertPoint(else_block);
+
+		if (else_branch_) {
+			else_branch_->generate_ir(ctx);
+		}
+
+		if (!builder.GetInsertBlock()->getTerminator()) {
+			builder.CreateBr(merge_block);
+		}
+
+		builder.SetInsertPoint(merge_block);
+
+		return nullptr;
+	}
+
     int dump_dot(std::ostream& out, int& next_id) const override {
         int id = next_id++;
         out << "    node" << id << " [label=\"If\", shape=diamond, color=coral, style=filled];\n";
@@ -105,6 +157,52 @@ public:
         }
         return last_res;
     }
+
+	llvm::Value* generate_ir(CodegenContext& ctx) const override {
+		llvm::IRBuilder<>& builder = ctx.get_builder();
+    	llvm::Function* function =
+        	builder.GetInsertBlock()->getParent();
+
+		llvm::BasicBlock* condition_block = llvm::BasicBlock::Create(
+			ctx.get_context(), "while_cond", function);
+
+		llvm::BasicBlock* body_block = llvm::BasicBlock::Create(
+			ctx.get_context(), "while_body", function);
+
+		llvm::BasicBlock* after_block = llvm::BasicBlock::Create(
+			ctx.get_context(), "while_after", function);
+
+		builder.CreateBr(condition_block);
+
+		builder.SetInsertPoint(condition_block);
+
+		llvm::Value* condition = cond_->generate_ir(ctx);
+
+		llvm::Value* condition_bool = builder.CreateICmpNE(
+			condition,
+			llvm::ConstantInt::get(
+				llvm::Type::getInt32Ty(ctx.get_context()), 0
+			),
+			"while_cond_bool"
+		);
+
+		builder.CreateCondBr(
+			condition_bool, body_block, after_block
+		);
+
+		// generate cycle body
+		builder.SetInsertPoint(body_block);
+		body_->generate_ir(ctx);
+
+		// return to condition
+		if (!builder.GetInsertBlock()->getTerminator()) {
+			builder.CreateBr(condition_block);
+		}
+
+		builder.SetInsertPoint(after_block);
+
+		return nullptr;
+	}
 
     int dump_dot(std::ostream& out, int& next_id) const override {
         int id = next_id++;

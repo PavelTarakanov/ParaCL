@@ -198,6 +198,34 @@ public:
         return val;
     }
 
+	llvm::Value* generate_ir(CodegenContext& ctx) const override {
+		llvm::IRBuilder<>& builder = ctx.get_builder();
+		llvm::LLVMContext& llvm_context = ctx.get_context();
+		llvm::Module& module = ctx.get_module();
+
+		llvm::Value* value = expr_->generate_ir(ctx);
+
+		llvm::FunctionType* printf_type =
+			llvm::FunctionType::get(
+				builder.getInt32Ty(),
+				{llvm::PointerType::getUnqual(llvm_context)},
+				true
+			);
+
+		llvm::FunctionCallee printf_function =
+			module.getOrInsertFunction("printf", printf_type);
+
+		llvm::Value* format = builder.CreateGlobalString(
+			"%d\n", "print_format"
+		);
+
+		return builder.CreateCall(
+			printf_function,
+			{format, value},
+			"print_result"
+		);
+	}
+
     int dump_dot(std::ostream& out, int& next_id) const override {
         int id = next_id++;
         out << "    node" << id << " [label=\"Print\", shape=box, color=pink, style=filled];\n";
@@ -217,7 +245,58 @@ public:
         return val;
     }
 
-    int dump_dot(std::ostream& out, int& next_id) const override {
+	llvm::Value* generate_ir(CodegenContext& ctx) const override {
+		llvm::IRBuilder<>& builder = ctx.get_builder();
+		llvm::LLVMContext& llvm_context = ctx.get_context();
+		llvm::Module& module = ctx.get_module();
+
+		llvm::FunctionType* scanf_type =
+			llvm::FunctionType::get(
+				builder.getInt32Ty(),
+				{llvm::PointerType::getUnqual(llvm_context)},
+				true
+			);
+
+		llvm::FunctionCallee scanf_function =
+			module.getOrInsertFunction("scanf", scanf_type);
+
+		llvm::Value* format = builder.CreateGlobalString(
+			"%d", "read_format"
+		);
+
+		llvm::BasicBlock* current_block = builder.GetInsertBlock();
+
+		if (current_block == nullptr) {
+			throw std::runtime_error(
+				"Cannot generate read: insertion block is not set"
+			);
+		}
+
+		llvm::Function* function = current_block->getParent();
+
+		llvm::BasicBlock& entry = function->getEntryBlock();
+
+		llvm::IRBuilder<> entry_builder(&entry, entry.begin());
+
+		llvm::AllocaInst* address = entry_builder.CreateAlloca(
+			builder.getInt32Ty(),
+			nullptr,
+			"read_value"
+		);
+
+		builder.CreateCall(
+			scanf_function,
+			{format, address}
+		);
+
+		return builder.CreateLoad(
+			builder.getInt32Ty(),
+			address,
+			"read_result"
+		);
+	}
+
+	int dump_dot(std::ostream& out, int& next_id) const override {
         int id = next_id++;
         out << "    node" << id << " [label=\"Read (?)\", shape=box, color=violet, style=filled];\n";
         return id;

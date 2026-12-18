@@ -66,7 +66,7 @@ llvm::AllocaInst* CodegenContext::get_variable(std::size_t id) const {
 llvm::AllocaInst* CodegenContext::get_or_create_variable(std::size_t id){
 	auto it = variables_.find(id);
 
-	if (it == variables_.end())
+	if (it != variables_.end())
 		return it->second;
 
 	llvm::BasicBlock* current_block = builder_.GetInsertBlock();
