@@ -3,24 +3,26 @@
 
 #include "node.hpp"
 #include "codegen_context.hpp"
+#include <llvm/IR/Type.h>
 #include <llvm/IR/Instructions.h>
 #include <iostream>
+#include <llvm/IR/Value.h>
 #include <utility>
 
 namespace paracl {
 
 enum class BinaryOpType {
-    Add,      // +
-    Sub,      // -
-    Mul,      // *
-    Div,      // /
-    Mod,      // %
-    Equal,    // ==
-    NotEqual, // !=
-    Less,     // <
-    Greater,  // >
-    LessEq,   // <=
-    GreaterEq // >=
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Mod,
+    Equal,
+    NotEqual,
+    Less,
+    Greater,
+    LessEq,
+    GreaterEq
 };
 
 class BinaryOpNode final : public Node {
@@ -32,6 +34,74 @@ private:
 public:
     BinaryOpNode(BinaryOpType op, NodePtr left, NodePtr right)
         : op_(op), left_(std::move(left)), right_(std::move(right)) {}
+
+	llvm::Value* generate_ir(CodegenContext& ctx) const override{
+		llvm::Value* left = left_->generate_ir(ctx);
+		llvm::Value* right = right_->generate_ir(ctx);
+
+		llvm::IRBuilder<>& builder = ctx.get_builder();
+
+		switch (op_){
+			case BinaryOpType::Add:
+				return builder.CreateAdd(left, right, "add");
+
+			case BinaryOpType::Sub:
+				return builder.CreateSub(left, right, "sub");
+
+			case BinaryOpType::Mul:
+				return builder.CreateMul(left, right, "mul");
+
+			case BinaryOpType::Div:
+				return builder.CreateSDiv(left, right, "div");
+
+			case BinaryOpType::Mod:
+				return builder.CreateSRem(left, right, "mod");
+
+			case BinaryOpType::Equal:
+				return builder.CreateZExt(
+					builder.CreateICmpEQ(left, right, "eq"),
+					llvm::Type::getInt32Ty(ctx.get_context()),
+					"eq_int"
+				);
+
+			case BinaryOpType::NotEqual:
+				return builder.CreateZExt(
+					builder.CreateICmpNE(left, right, "ne"),
+					llvm::Type::getInt32Ty(ctx.get_context()),
+					"ne_int"
+				);
+
+			case BinaryOpType::Less:
+				return builder.CreateZExt(
+					builder.CreateICmpSLT(left, right, "lt"),
+					llvm::Type::getInt32Ty(ctx.get_context()),
+					"lt_int"
+				);
+
+			case BinaryOpType::Greater:
+				return builder.CreateZExt(
+					builder.CreateICmpSGT(left, right, "gt"),
+					llvm::Type::getInt32Ty(ctx.get_context()),
+					"gt_int"
+				);
+
+			case BinaryOpType::LessEq:
+				return builder.CreateZExt(
+					builder.CreateICmpSLE(left, right, "le"),
+					llvm::Type::getInt32Ty(ctx.get_context()),
+					"le_int"
+				);
+
+			case BinaryOpType::GreaterEq:
+				return builder.CreateZExt(
+					builder.CreateICmpSGE(left, right, "ge"),
+					llvm::Type::getInt32Ty(ctx.get_context()),
+					"ge_int"
+				);
+		}
+
+		throw std::runtime_error("Unknown binary operator");
+	}
 
     int eval(ExecutionContext& ctx) const override {
         int l_val = left_->eval(ctx);
