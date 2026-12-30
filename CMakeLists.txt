@@ -16,7 +16,53 @@ include_directories(
 )
 
 # LLVM backend
+
+# LLVM backend: automatic discovery
+
+# If LLVM_DIR was not explicitly provided, try to locate llvm-config.
+if(NOT LLVM_DIR)
+    # Homebrew installation on macOS
+    if(APPLE)
+        find_program(HOMEBREW_EXECUTABLE brew)
+
+        if(HOMEBREW_EXECUTABLE)
+            execute_process(
+                COMMAND ${HOMEBREW_EXECUTABLE} --prefix llvm
+                OUTPUT_VARIABLE HOMEBREW_LLVM_PREFIX
+                OUTPUT_STRIP_TRAILING_WHITESPACE
+                ERROR_QUIET
+            )
+        endif()
+    endif()
+
+    find_program(LLVM_CONFIG_EXECUTABLE
+        NAMES
+            llvm-config
+            llvm-config-23
+            llvm-config-22
+            llvm-config-21
+            llvm-config-20
+            llvm-config-19
+        HINTS
+            "${HOMEBREW_LLVM_PREFIX}/bin"
+    )
+
+    if(LLVM_CONFIG_EXECUTABLE)
+        execute_process(
+            COMMAND ${LLVM_CONFIG_EXECUTABLE} --cmakedir
+            OUTPUT_VARIABLE LLVM_CMAKE_DIR
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+        )
+
+        set(LLVM_DIR "${LLVM_CMAKE_DIR}" CACHE PATH "LLVM CMake directory")
+    endif()
+endif()
+
 find_package(LLVM REQUIRED CONFIG)
+
+message(STATUS "Found LLVM ${LLVM_PACKAGE_VERSION}")
+message(STATUS "Using LLVMConfig.cmake in: ${LLVM_DIR}")
+
 
 message(STATUS "Found LLVM ${LLVM_PACKAGE_VERSION}")
 message(STATUS "Using LLVMConfig.cmake in: ${LLVM_DIR}")
@@ -73,9 +119,17 @@ add_executable(paracl_tests
     tests/test_llvm.cpp
 )
 
-target_include_directories(paracl_tests SYSTEM PRIVATE
-    ${LLVM_INCLUDE_DIRS}
-)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    foreach(LLVM_INCLUDE_DIR ${LLVM_INCLUDE_DIRS})
+        target_compile_options(paracl_tests PRIVATE
+            "-idirafter${LLVM_INCLUDE_DIR}"
+        )
+    endforeach()
+else()
+    target_include_directories(paracl_tests SYSTEM PRIVATE
+        ${LLVM_INCLUDE_DIRS}
+    )
+endif()
 
 target_compile_definitions(paracl_tests PRIVATE
     ${LLVM_DEFINITIONS}
@@ -94,11 +148,21 @@ add_test(
 # LLVM clang is used by E2E tests to compile generated output.ll.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
+
 find_program(LLVM_CLANG_EXECUTABLE
-    NAMES clang
+    NAMES
+        clang-23
+        clang-22
+        clang-21
+        clang-20
+        clang-19
+        clang
     HINTS "${LLVM_TOOLS_BINARY_DIR}"
     REQUIRED
 )
+
+message(STATUS "Using LLVM clang: ${LLVM_CLANG_EXECUTABLE}")
+
 
 add_test(
     NAME ParaCLLLVME2ETests
